@@ -5,7 +5,7 @@
 
 ![PixInsight](https://img.shields.io/badge/PixInsight-Script-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
-![Version](https://img.shields.io/badge/Version-1.0.0-orange)
+![Version](https://img.shields.io/badge/Version-1.1.0-orange)
 ![Languages](https://img.shields.io/badge/Languages-EN%20|%20IT%20|%20ES%20|%20DE%20|%20FR-lightgrey)
 
 **Automated Subframe Quality Analysis & Rejection for PixInsight**
@@ -40,7 +40,8 @@ The dual-panel interface provides real-time visual feedback with interactive gra
 
 - **Dual-Panel Professional UI** — Configuration parameters on the left, real-time results visualization on the right. Interactive graphs, sortable table, and statistics update live during analysis.
 - **Native SubframeSelector Backend** — Uses PixInsight's built-in SubframeSelector process for PSF fitting, producing metrics identical to the native tool. Includes batch processing mode for optimized throughput. Automatic fallback to StarDetector if SubframeSelector is unavailable.
-- **Interactive Measurements Graph** — Custom-painted chart control with bar chart, scatter plot, and weight map modes. Selectable metrics (FWHM, Eccentricity, SNR, Star Count, Noise, Median, Quality Score, Star Residual). Mouse hover highlights individual frames with tooltip details. Rejection threshold lines overlay automatically.
+- **Interactive Measurements Graph** — Custom-painted chart control with bar chart, scatter plot, and weight map modes. Selectable metrics (FWHM, Eccentricity, SNR, Star Count, Noise, Median, Quality Score, Star Residual, Progressive SNR). Mouse hover highlights individual frames with tooltip details. Rejection threshold lines overlay automatically.
+- **Progressive SNR** — A continuous line-plot engine that simulates progressive stacking of images sorted by descending SNR. Allows determining the point of diminishing returns in your integration pipeline.
 - **Sortable Results Table** — TreeBox-based measurements table with 11 columns, color-coded rows (green = accepted, red = rejected, grey = failed), and sortable column headers.
 - **Statistics Summary Panel** — Per-metric min/max/mean/median/σ statistics with frame counts and rejection rates, displayed in a monospace panel.
 - **Progress Bar** — Live progress tracking during analysis with frame counter, percentage, and current file name.
@@ -360,7 +361,7 @@ Every time files are moved to the rejected folder, the script saves a `SubframeS
 ```json
 {
   "scriptName": "SubframeSelectorPro",
-  "scriptVersion": "1.0.0",
+  "scriptVersion": "1.1.0",
   "timestamp": "2026-03-15T22:30:45.123Z",
   "entries": [
     {
@@ -409,7 +410,7 @@ acceptance ratio, mean frame score, consistency, FWHM and SNR components.
 ## Console Output Example
 
 ```
-SubframeSelectorPro v1.0.0
+SubframeSelectorPro v1.1.0
 Copyright (c) 2026 Fabio Tempera
 ================================================================
 

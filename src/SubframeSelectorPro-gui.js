@@ -86,19 +86,60 @@ function SSPGraphControl( parent )
    };
 
    // ========================================================================
+   // computeProgressiveSNR()
+   // Computes progressive SNR estimating stack integration.
+   // ========================================================================
+   this.computeProgressiveSNR = function() {
+      var validFrames = [];
+      for (var i = 0; i < this.results.length; ++i) {
+         if (this.results[i] && this.results[i].analysisOK && !this.results[i].rejected) {
+            validFrames.push({ r: this.results[i], originalIndex: i });
+         }
+      }
+
+      validFrames.sort(function(a, b) { return b.r.snr - a.r.snr; });
+
+      var progressiveData = [];
+      var runningSignalSum = 0;
+      var runningNoiseVarianceSum = 0;
+
+      for (var j = 0; j < validFrames.length; ++j) {
+         runningSignalSum += validFrames[j].r.median;
+         runningNoiseVarianceSum += (validFrames[j].r.noise * validFrames[j].r.noise);
+
+         var cumulativeSNR = (runningNoiseVarianceSum > 0) ? (runningSignalSum / Math.sqrt(runningNoiseVarianceSum)) : 0;
+         progressiveData.push({
+            value: cumulativeSNR,
+            fileName: validFrames[j].r.fileName,
+            originalIndex: validFrames[j].originalIndex
+         });
+      }
+      return progressiveData;
+   };
+
+   // ========================================================================
    // getRange()
    // Computes the padded value range across all valid results.
    // ========================================================================
    this.getRange = function()
    {
       var mn = Infinity, mx = -Infinity;
-      for ( var i = 0; i < this.results.length; ++i )
-      {
-         var r = this.results[i];
-         if ( !r || !r.analysisOK ) continue;
-         var v = this.getMetricValue( r );
-         if ( v < mn ) mn = v;
-         if ( v > mx ) mx = v;
+      if (this.metricKey === "progressiveSNR") {
+         var progData = this.computeProgressiveSNR();
+         for (var i = 0; i < progData.length; ++i) {
+            var v = progData[i].value;
+            if (v < mn) mn = v;
+            if (v > mx) mx = v;
+         }
+      } else {
+         for ( var i = 0; i < this.results.length; ++i )
+         {
+            var r = this.results[i];
+            if ( !r || !r.analysisOK ) continue;
+            var v = this.getMetricValue( r );
+            if ( v < mn ) mn = v;
+            if ( v > mx ) mx = v;
+         }
       }
       if ( !isFinite(mn) || !isFinite(mx) || mn === mx )
          { mn = 0; mx = 1; }
@@ -130,13 +171,22 @@ function SSPGraphControl( parent )
       var plotR = this.width - this.marginRight;
       var plotW = plotR - plotL;
 
+      var relX = x - plotL;
+      if ( relX < 0 || relX > plotW ) return -1;
+
+      if (this.metricKey === "progressiveSNR") {
+         var progData = this.computeProgressiveSNR();
+         if (progData.length === 0) return -1;
+         
+         var barIdx = Math.floor( relX / (plotW / progData.length) );
+         barIdx = Math.max( 0, Math.min( progData.length - 1, barIdx ) );
+         return progData[barIdx].originalIndex;
+      }
+
       var validCount = 0;
       for ( var i = 0; i < this.results.length; ++i )
          if ( this.results[i] && this.results[i].analysisOK ) validCount++;
       if ( validCount === 0 ) return -1;
-
-      var relX = x - plotL;
-      if ( relX < 0 || relX > plotW ) return -1;
 
       var barIdx = Math.floor( relX / (plotW / validCount) );
       barIdx = Math.max( 0, Math.min( validCount - 1, barIdx ) );
@@ -251,7 +301,33 @@ function SSPGraphControl( parent )
             if ( this.results[i] && this.results[i].analysisOK ) validCount++;
          if ( validCount === 0 ) { g.end(); return; }
 
-         if ( this.graphType === GRAPH_BAR || this.graphType === GRAPH_WEIGHT )
+         if (this.metricKey === "progressiveSNR") {
+            var progData = this.computeProgressiveSNR();
+            if (progData.length === 0) { g.end(); return; }
+
+            var curLayerPen = new Pen( 0xFF4CAF50, 2 );
+            var lastX = -1, lastY = -1;
+            
+            for ( var j = 0; j < progData.length; ++j ) {
+               var v = progData[j].value;
+               var frac = Math.max( 0, Math.min( 1, (v - yMin) / ySpan ) );
+               var cx = Math.round( plotL + (j + 0.5) * plotW / progData.length );
+               var cy = Math.round( plotB - frac * plotH );
+
+               if (lastX >= 0 && lastY >= 0) {
+                  g.pen = curLayerPen;
+                  g.drawLine(lastX, lastY, cx, cy);
+               }
+
+               var dotR = (progData[j].originalIndex === this.highlightIndex) ? 4 : 2;
+               var col = (progData[j].originalIndex === this.highlightIndex) ? this.colHighlight : 0xFF4CAF50;
+               g.fillRect( cx - dotR, cy - dotR, cx + dotR, cy + dotR, new Brush( col ) );
+
+               lastX = cx;
+               lastY = cy;
+            }
+         }
+         else if ( this.graphType === GRAPH_BAR || this.graphType === GRAPH_WEIGHT )
          {
             var barW = Math.max( 2, Math.floor( plotW / validCount ) - 1 );
             var idx  = 0;
@@ -878,10 +954,11 @@ function SSPDialog( params )
    this.graphMetricCombo.addItem(_T("MEDIAN").replace(":",""));
    this.graphMetricCombo.addItem(_T("GRAPH_SCORE"));
    this.graphMetricCombo.addItem(_T("RESIDUAL").replace(":",""));
+   this.graphMetricCombo.addItem(_T("GRAPH_PROGRESSIVE_SNR"));
    this.graphMetricCombo.currentItem = 0;
 
    var metricKeys = ["fwhm","fwhmPx","eccentricity","snr","starCount",
-                     "noise","median","qualityScore","starResidual"];
+                     "noise","median","qualityScore","starResidual","progressiveSNR"];
 
    this.graphMetricCombo.onItemSelected = function(idx)
    {
@@ -889,7 +966,11 @@ function SSPDialog( params )
       {
          dlg.graphControl.metricKey    = metricKeys[idx];
          dlg.graphControl.showRejLine  = false;
-         if ( metricKeys[idx] === "fwhm"         && params.useFWHM )
+         
+         if ( metricKeys[idx] === "progressiveSNR" ) {
+             dlg.graphControl.showRejLine = false;
+         }
+         else if ( metricKeys[idx] === "fwhm"         && params.useFWHM )
             { dlg.graphControl.rejectionLine = params.fwhmMax;          dlg.graphControl.showRejLine = true; }
          else if ( metricKeys[idx] === "eccentricity" && params.useEccentricity )
             { dlg.graphControl.rejectionLine = params.eccentricityMax;  dlg.graphControl.showRejLine = true; }

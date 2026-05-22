@@ -497,6 +497,14 @@ function SSPi18n()
          "Soutiens le développeur — Achète-moi un café !"
       ],
 
+      GRAPH_PROGRESSIVE_SNR: [
+         "Progressive SNR (Stack Est.)",
+         "SNR Progressivo (Stima Stack)",
+         "SNR Progresivo (Est. Stack)",
+         "Progressives SNR (Stack-Schätz.)",
+         "SNR Progressif (Est. Stack)"
+      ],
+
       DONATE_LINK: [
          "buymeacoffee.com/fabiot2801z",
          "buymeacoffee.com/fabiot2801z",

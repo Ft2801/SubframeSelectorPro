@@ -9,11 +9,12 @@
 
 #feature-id    Utilities > SubframeSelectorPro
 #feature-info  \
-   SubframeSelectorPro v1.0.0<br><br>\
+   SubframeSelectorPro v1.1.0<br><br>\
    Automated subframe quality analysis and rejection.<br><br>\
    Three rejection modes: Absolute Threshold, Best Percentage, Sigma Clipping.<br>\
    Native SubframeSelector PSF backend with batch processing.<br>\
    Analysis caching, filter grouping, CSV export, undo/restore.<br>\
+   Progressive SNR (Stack Estimation) visualization.<br>\
    Localized: English, Italiano, Espanol, Deutsch, Francais.<br><br>\
    Copyright (c) 2026 Fabio Tempera - MIT License.
 
@@ -34,7 +35,7 @@
 #include <pjsr/FileMode.jsh>
 
 #define TITLE    "SubframeSelectorPro"
-#define VERSION  "1.0.0"
+#define VERSION  "1.1.0"
 #define AUTHOR   "Fabio Tempera"
 #define YEAR     "2026"
 
