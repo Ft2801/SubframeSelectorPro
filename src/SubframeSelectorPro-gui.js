@@ -32,11 +32,19 @@
 // PixInsight workspace.  Mouse-over highlights the element and displays a
 // tooltip with the frame path and metric value.
 // ============================================================================
+// PJSR 2.0 (V8, PixInsight >= 1.9.4): Control/Dialog are native ES6 classes,
+// so the legacy `this.__base__ = Control; this.__base__()` idiom throws
+// ("class constructor cannot be invoked without 'new'"). Construct the base
+// instance via Reflect.construct and run the initializer with it as `this`.
 function SSPGraphControl( parent )
 {
-   this.__base__ = Control;
-   this.__base__( parent );
+   var self = Reflect.construct( Control, [ parent ], SSPGraphControl );
+   SSPGraphControl_init.call( self, parent );
+   return self;
+}
 
+function SSPGraphControl_init( parent )
+{
    this.results        = [];
    this.metricKey      = "fwhm";
    this.graphType      = GRAPH_BAR;
@@ -462,16 +470,21 @@ function SSPGraphControl( parent )
    };
 }
 
-SSPGraphControl.prototype = new Control;
+SSPGraphControl.prototype = Object.create( Control.prototype );
 
 // ============================================================================
 // SSPDialog
 // ============================================================================
+// See SSPGraphControl above: legacy __base__ idiom is unusable under V8.
 function SSPDialog( params )
 {
-   this.__base__ = Dialog;
-   this.__base__();
+   var self = Reflect.construct( Dialog, [], SSPDialog );
+   SSPDialog_init.call( self, params );
+   return self;
+}
 
+function SSPDialog_init( params )
+{
    this.params = params;
    var dlg = this;
 
@@ -1563,4 +1576,4 @@ function SSPDialog( params )
    this.adjustToContents();
 }
 
-SSPDialog.prototype = new Dialog;
+SSPDialog.prototype = Object.create( Dialog.prototype );

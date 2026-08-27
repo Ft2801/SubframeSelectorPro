@@ -82,11 +82,14 @@ function SSPEngine( params )
          var hasPathAt3 = (m.length > 3 && typeof m[3] == "string");
          if ( hasPathAt3 && m.length >= 15 )
          {
+            // PI >= 1.9.4 row layout (see BPP-SubframeAnalyzer.js):
+            // 5=FWHM 6=Eccentricity 7=PSFSignalWeight 9=SNREstimate
+            // 10=Median 11=MAD 12=Noise 14=Stars
             result.fwhmPx        = arrayValue( m, 5, 0 );
             result.eccentricity  = arrayValue( m, 6, 0 );
-            result.snr           = arrayValue( m, 7, 0 );
+            result.snr           = arrayValue( m, 9, 0 );
             result.median        = arrayValue( m, 10, 0 );
-            result.noise         = arrayValue( m, 11, 0 );
+            result.noise         = arrayValue( m, 12, 0 );
             result.starResidual  = arrayValue( m, 13, 0 );
             result.starCount     = Math.round( arrayValue( m, 14, 0 ) );
             if ( result.snr <= 0 || result.snr < 0.01 )
@@ -410,24 +413,24 @@ function SSPEngine( params )
       try
       {
          var SS = new SubframeSelector();
-         SS.routine        = SubframeSelector.prototype.MeasureSubframes;
+         SS.routine        = SubframeSelector.MeasureSubframes;
          SS.nonInteractive = true;
 
          switch ( this.params.psfType )
          {
-            case 0: SS.psfType = SubframeSelector.prototype.PSF_Gaussian; break;
-            case 1: SS.psfType = SubframeSelector.prototype.PSF_Moffat4;  break;
-            case 2: SS.psfType = SubframeSelector.prototype.PSF_Moffat6;  break;
-            case 3: SS.psfType = SubframeSelector.prototype.PSF_Moffat8;  break;
+            case 0: SS.psfFit  = SubframeSelector.Gaussian; break;
+            case 1: SS.psfFit  = SubframeSelector.Moffat4;  break;
+            case 2: SS.psfFit  = SubframeSelector.Moffat6;  break;
+            case 3: SS.psfFit  = SubframeSelector.Moffat8;  break;
          }
 
          SS.structureLayers   = this.params.structureLayers;
-         SS.starSensitivity   = this.params.sensitivity;
          SS.sensitivity       = this.params.sensitivity;
          SS.upperLimit        = this.params.upperLimit;
-         SS.maxStarDistortion = 0.6;
-         SS.maxStars          = this.params.maxStars;
-         SS.subframes         = [[true, filePath]];
+         SS.maxDistortion     = 0.6;
+         SS.maxPSFFits        = this.params.maxStars;
+         // PI >= 1.9.4 requires 4 columns per row: [enabled, path, drizzlePath, localNormalizationPath]
+         SS.subframes         = [[true, filePath, "", ""]];
          SS.executeGlobal();
 
          if ( SS.measurements && SS.measurements.length > 0 )
@@ -1245,26 +1248,26 @@ function SSPEngine( params )
       try
       {
          var SS = new SubframeSelector();
-         SS.routine        = SubframeSelector.prototype.MeasureSubframes;
+         SS.routine        = SubframeSelector.MeasureSubframes;
          SS.nonInteractive = true;
 
          switch ( this.params.psfType )
          {
-            case 0: SS.psfType = SubframeSelector.prototype.PSF_Gaussian; break;
-            case 1: SS.psfType = SubframeSelector.prototype.PSF_Moffat4;  break;
-            case 2: SS.psfType = SubframeSelector.prototype.PSF_Moffat6;  break;
-            case 3: SS.psfType = SubframeSelector.prototype.PSF_Moffat8;  break;
+            case 0: SS.psfFit  = SubframeSelector.Gaussian; break;
+            case 1: SS.psfFit  = SubframeSelector.Moffat4;  break;
+            case 2: SS.psfFit  = SubframeSelector.Moffat6;  break;
+            case 3: SS.psfFit  = SubframeSelector.Moffat8;  break;
          }
 
          SS.structureLayers = this.params.structureLayers;
-         SS.starSensitivity = this.params.sensitivity;
          SS.sensitivity     = this.params.sensitivity;
          SS.upperLimit      = this.params.upperLimit;
-         SS.maxStars        = this.params.maxStars;
+         SS.maxPSFFits      = this.params.maxStars;
 
          var subframes = [];
          for ( var i = 0; i < filesToAnalyze.length; ++i )
-            subframes.push( [true, filesToAnalyze[i].path] );
+            // PI >= 1.9.4 requires 4 columns per row: [enabled, path, drizzlePath, localNormalizationPath]
+            subframes.push( [true, filesToAnalyze[i].path, "", ""] );
          SS.subframes = subframes;
          SS.executeGlobal();
 
