@@ -1,3 +1,5 @@
+#engine v8
+
 // ****************************************************************************
 // SubframeSelectorPro.js - Main Entry Point
 // ****************************************************************************
@@ -24,6 +26,14 @@
 // standard PixInsight installation.  Settings, File, Console, MessageBox,
 // GetDirectoryDialog and many widget constants are built-in globals that do
 // NOT need (and do NOT have) a dedicated .jsh file.
+
+// PJSR 2.0 (V8, PixInsight >= 1.9.4) provides HorizontalSizer, VerticalSizer,
+// NumericControl and NumericEdit natively as core globals. Including their
+// .jsh headers would redeclare them (SyntaxError under V8). Predefine the
+// include guards so any #include of these headers is a no-op.
+#define __PJSR_Sizer_jsh
+#define __PJSR_NumericControl_jsh
+
 #include <pjsr/DataType.jsh>
 #include <pjsr/Sizer.jsh>
 #include <pjsr/StdButton.jsh>
